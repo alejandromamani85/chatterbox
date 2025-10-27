@@ -1,0 +1,121 @@
+@page "/chat"
+@rendermode InteractiveServer
+@inject ChatService ChatService
+@inject IJSRuntime Js
+@using ChatterBox.Services
+@implements IAsyncDisposable
+
+<div class="chat-container">
+    <div class="chat-header">
+        <h3>Chat</h3>
+    </div>
+    
+    <div class="messages-container" @ref="_messagesContainer">
+        @foreach (var msg in _messages)
+        {
+            <div class="message @(msg.User == _userName ? "message-sent" : "message-received")">
+                <strong class="message-user">@msg.User</strong>
+                <span class="message-text">@msg.Text</span>
+            </div>
+        }
+    </div>
+    
+    <div class="input-container">
+        <input 
+            class="input-username" 
+            type="text" 
+            @bind="_userName" 
+            placeholder="Your name" />
+        
+        <div class="input-message-wrapper">
+            <input 
+                class="input-message" 
+                type="text" 
+                @bind="_message" 
+                @onkeyup="OnKeyUp" 
+                placeholder="Type a message..." />
+            <button class="btn-send" @onclick="Send">Send</button>
+        </div>
+    </div>
+</div>
+
+
+@code {
+    private ElementReference _messagesContainer;
+    private IDisposable? _subscription;
+    private readonly List<ChatMessage> _messages = new();
+    private string _userName = "";
+    private string _message = "";
+    private bool _shouldScrollToBottom;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ChatService.StartAsync();
+        _subscription = ChatService.OnMessageReceived((user, message) =>
+        {
+            _ = InvokeAsync(async () =>
+            {
+                _messages.Add(new ChatMessage { User = user, Text = message });
+                _shouldScrollToBottom = true;
+                
+                // Play notification sound only for messages from other users
+                if (!string.IsNullOrWhiteSpace(_userName) && user != _userName)
+                {
+                    await Js.InvokeVoidAsync("playNotificationSound");
+                }
+                
+                StateHasChanged();
+            });
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_shouldScrollToBottom)
+        {
+            _shouldScrollToBottom = false;
+            await ScrollToBottom();
+        }
+    }
+
+    private async Task Send()
+    {
+        if (string.IsNullOrWhiteSpace(_userName) || string.IsNullOrWhiteSpace(_message))
+            return;
+
+        await ChatService.SendMessageAsync(_userName, _message);
+        _message = string.Empty;
+        _shouldScrollToBottom = true;
+    }
+
+    private async Task OnKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await Send();
+    }
+
+    private async Task ScrollToBottom()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("scrollToBottom", _messagesContainer);
+        }
+        catch
+        {
+            // Ignore scroll errors during component initialization
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _subscription?.Dispose();
+        await ChatService.DisposeAsync();
+    }
+
+    private record ChatMessage
+    {
+        public required string User { get; init; }
+        public required string Text { get; init; }
+    }
+
+}
