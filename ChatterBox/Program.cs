@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ChatterBox.Components;
 using ChatterBox.Components.Account;
 using ChatterBox.Data;
+using ChatterBox.Hubs;
 
 namespace ChatterBox;
 
@@ -41,6 +42,7 @@ public class Program
             .AddDefaultTokenProviders();
 
         builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+        builder.Services.AddSignalR();
 
         var app = builder.Build();
 
@@ -66,6 +68,8 @@ public class Program
 
         // Add additional endpoints required by the Identity /Account Razor components.
         app.MapAdditionalIdentityEndpoints();
+
+        app.MapHub<ChatHub>("/chathub");
 
         app.Run();
     }
