@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ChatterBox.Components;
 using ChatterBox.Components.Account;
+using ChatterBox.Constants;
 using ChatterBox.Data;
 using ChatterBox.Hubs;
 using ChatterBox.Services;
@@ -72,7 +73,7 @@ public class Program
         // Add additional endpoints required by the Identity /Account Razor components.
         app.MapAdditionalIdentityEndpoints();
 
-        app.MapHub<ChatHub>("/chathub");
+        app.MapHub<ChatHub>(HubRoutes.ChatHub);
 
         app.Run();
     }
