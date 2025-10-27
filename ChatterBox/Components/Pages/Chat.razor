@@ -1,12 +1,17 @@
-@page "/chat"
+@page "/"
 @rendermode InteractiveServer
 
+@using System.Security.Claims
 @using ChatterBox.Abstractions
+@using Microsoft.AspNetCore.Authorization
 
 @inject IChatService ChatService
 @inject IJSRuntime Js
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 @implements IAsyncDisposable
+
+@attribute [Authorize]
 
 <div class="chat-container">
     <div class="chat-header">
@@ -28,7 +33,7 @@
             class="input-username"
             type="text"
             @bind="_userName"
-            placeholder="Your name"/>
+            placeholder="Your name" disabled/>
 
         <div class="input-message-wrapper">
             <input
@@ -53,6 +58,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        _userName = authState.User.FindFirst(ClaimTypes.Name)?.Value ?? throw new ArgumentNullException($"{nameof(ClaimTypes.NameIdentifier)} claim not found.");
+
         await ChatService.StartAsync();
 
         _subscription = ChatService.OnMessageReceived(async (user, message) =>
