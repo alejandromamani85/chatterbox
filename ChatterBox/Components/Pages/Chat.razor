@@ -3,6 +3,8 @@
 
 @using System.Security.Claims
 @using ChatterBox.Abstractions
+@using ChatterBox.Extensions
+@using ChatterBox.Models
 @using Microsoft.AspNetCore.Authorization
 
 @inject IChatService ChatService
@@ -55,6 +57,7 @@
     private string _userName = "";
     private string _message = "";
     private bool _shouldScrollToBottom;
+    private const int MaxMessages = 20; //Only for demo purposes, limit the number of messages stored
 
     protected override async Task OnInitializedAsync()
     {
@@ -67,7 +70,7 @@
         {
             await InvokeAsync(async () =>
             {
-                _messages.Add(new ChatMessage { User = user, Text = message });
+                _messages.AddMessage(new ChatMessage { User = user, Text = message }, MaxMessages);
                 _shouldScrollToBottom = true;
 
                 if (!string.IsNullOrWhiteSpace(_userName) && user != _userName)
@@ -94,9 +97,17 @@
         if (string.IsNullOrWhiteSpace(_userName) || string.IsNullOrWhiteSpace(_message))
             return;
 
-        await ChatService.SendMessageAsync(_userName, _message);
-        _message = string.Empty;
-        _shouldScrollToBottom = true;
+        try
+        {
+            await ChatService.SendMessageAsync(_userName, _message);
+            _message = string.Empty;
+            _shouldScrollToBottom = true;
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync($"Failed to send: {ex.Message}");
+            throw;
+        }
     }
 
     private async Task OnKeyUp(KeyboardEventArgs e)
@@ -122,11 +133,4 @@
         _subscription?.Dispose();
         await ChatService.DisposeAsync();
     }
-
-    private record ChatMessage
-    {
-        public required string User { get; init; }
-        public required string Text { get; init; }
-    }
-
 }
