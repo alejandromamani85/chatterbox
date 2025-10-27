@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 
 namespace ChatterBox.Services;
 
-public class ChatService(NavigationManager navigationManager) : IChatService, IAsyncDisposable
+public class ChatService(NavigationManager navigationManager) : IChatService
 {
     private readonly HubConnection _hubConnection = new HubConnectionBuilder()
         .WithUrl(navigationManager.ToAbsoluteUri("/chathub"))
@@ -20,7 +20,7 @@ public class ChatService(NavigationManager navigationManager) : IChatService, IA
         await _hubConnection.InvokeAsync("SendMessage", user, message);
     }
 
-    public IDisposable OnMessageReceived(Action<string, string> handler)
+    public IDisposable OnMessageReceived(Func<string, string, Task> handler)
     {
         return _hubConnection.On<string, string>("ReceiveMessage", handler);
     }

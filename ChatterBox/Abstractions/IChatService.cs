@@ -1,8 +1,8 @@
 namespace ChatterBox.Abstractions;
 
-public interface IChatService
+public interface IChatService :  IAsyncDisposable
 {
     Task StartAsync();
     Task SendMessageAsync(string user, string message);
-    IDisposable OnMessageReceived(Action<string, string> handler);
+    IDisposable OnMessageReceived(Func<string, string, Task> handler);
 }

@@ -1,15 +1,18 @@
 @page "/chat"
 @rendermode InteractiveServer
-@inject ChatService ChatService
+
+@using ChatterBox.Abstractions
+
+@inject IChatService ChatService
 @inject IJSRuntime Js
-@using ChatterBox.Services
+
 @implements IAsyncDisposable
 
 <div class="chat-container">
     <div class="chat-header">
         <h3>Chat</h3>
     </div>
-    
+
     <div class="messages-container" @ref="_messagesContainer">
         @foreach (var msg in _messages)
         {
@@ -19,21 +22,21 @@
             </div>
         }
     </div>
-    
+
     <div class="input-container">
-        <input 
-            class="input-username" 
-            type="text" 
-            @bind="_userName" 
-            placeholder="Your name" />
-        
+        <input
+            class="input-username"
+            type="text"
+            @bind="_userName"
+            placeholder="Your name"/>
+
         <div class="input-message-wrapper">
-            <input 
-                class="input-message" 
-                type="text" 
-                @bind="_message" 
-                @onkeyup="OnKeyUp" 
-                placeholder="Type a message..." />
+            <input
+                class="input-message"
+                type="text"
+                @bind="_message"
+                @onkeyup="OnKeyUp"
+                placeholder="Type a message..."/>
             <button class="btn-send" @onclick="Send">Send</button>
         </div>
     </div>
@@ -51,19 +54,19 @@
     protected override async Task OnInitializedAsync()
     {
         await ChatService.StartAsync();
-        _subscription = ChatService.OnMessageReceived((user, message) =>
+
+        _subscription = ChatService.OnMessageReceived(async (user, message) =>
         {
-            _ = InvokeAsync(async () =>
+            await InvokeAsync(async () =>
             {
                 _messages.Add(new ChatMessage { User = user, Text = message });
                 _shouldScrollToBottom = true;
-                
-                // Play notification sound only for messages from other users
+
                 if (!string.IsNullOrWhiteSpace(_userName) && user != _userName)
                 {
                     await Js.InvokeVoidAsync("playNotificationSound");
                 }
-                
+
                 StateHasChanged();
             });
         });
@@ -102,7 +105,7 @@
         }
         catch
         {
-            // Ignore scroll errors during component initialization
+            Console.WriteLine("Failed to scroll to bottom.");
         }
     }
 
