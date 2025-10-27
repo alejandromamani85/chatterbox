@@ -1,3 +1,4 @@
+using ChatterBox.Abstractions;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +6,7 @@ using ChatterBox.Components;
 using ChatterBox.Components.Account;
 using ChatterBox.Data;
 using ChatterBox.Hubs;
+using ChatterBox.Services;
 
 namespace ChatterBox;
 
@@ -43,6 +45,7 @@ public class Program
 
         builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
         builder.Services.AddSignalR();
+        builder.Services.AddScoped<IChatService, ChatService>();
 
         var app = builder.Build();
 
